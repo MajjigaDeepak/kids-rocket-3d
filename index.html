@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AstroKids 3D — Rocket Builder & Solar System Explorer</title>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Captain Cockpit Overlay -->
+    <div id="cockpit-overlay" class="cockpit-overlay hidden" aria-hidden="true">
+      <div class="cockpit-frame">
+        <div class="cockpit-reticle"></div>
+        <div class="cockpit-badge">CAPTAIN BRIDGE — SOLAR NAVIGATION</div>
+      </div>
+    </div>
+
+    <!-- Minimal Top Status Strip (no cluttered button rows at top) -->
+    <header class="hud-top">
+      <div class="brand-pill">
+        <span class="brand-dot"></span>
+        <span>AstroKids 3D</span>
+        <span class="brand-sep">•</span>
+        <strong id="hud-planet">Earth</strong>
+      </div>
+
+      <div class="telemetry-bar">
+        <div class="stat-pill"><span>MISSION</span><strong id="hud-mission">Mission Mars</strong></div>
+        <div class="stat-pill"><span>LAYER</span><strong id="hud-layer">Atmosphere (101 kPa)</strong></div>
+        <div class="stat-pill"><span>SPEED</span><strong id="hud-speed">0</strong></div>
+        <div class="stat-pill"><span>VISITED</span><strong id="hud-visited">1 / 9</strong></div>
+        <div class="stat-pill"><span>HEAT</span><strong id="hud-heat">Safe</strong></div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btn-voice-toggle" class="btn btn-secondary" title="Toggle voice-over narration">
+          🔊 Voice: On
+        </button>
+        <button id="btn-mic" class="btn btn-mic" title="Click to talk to your rocket co-pilot!">
+          🎤 Ask Mic
+        </button>
+        <button id="btn-camera" class="btn btn-secondary" title="Press C to cycle camera lenses">
+          Lens: Rocket
+        </button>
+      </div>
+    </header>
+
+    <!-- Builder Panel -->
+    <aside id="builder-panel" class="builder-panel">
+      <div class="panel-title">Build Your Rocket</div>
+      <div class="build-step-banner" id="build-step-banner">Assembling Rocket...</div>
+
+      <div class="control-group">
+        <label>Rocket Variety &amp; Purpose</label>
+        <div class="chip-grid" id="variety-row">
+          <button class="chip active" data-variety="scout" title="Fast &amp; nimble planet-hopper">Star Scout</button>
+          <button class="chip" data-variety="lander" title="Heavy rover carrier">Rover Lander</button>
+          <button class="chip" data-variety="speedster" title="Turbo speedster">Speedster</button>
+          <button class="chip" data-variety="cruiser" title="Deep-space twin-pod">Cruiser</button>
+        </div>
+        <div class="variety-purpose" id="variety-purpose">Fast &amp; nimble planet-hopper with crisp steering</div>
+      </div>
+
+      <div class="control-group">
+        <label>Nose Cone</label>
+        <div class="chip-row" data-part="nose">
+          <button class="chip active" data-val="classic">Classic</button>
+          <button class="chip" data-val="explorer">Bubble</button>
+          <button class="chip" data-val="needle">Speed</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Body Tank</label>
+        <div class="chip-row" data-part="body">
+          <button class="chip active" data-val="standard">Standard</button>
+          <button class="chip" data-val="jumbo">Jumbo</button>
+          <button class="chip" data-val="twin">Twin-Pod</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Fins</label>
+        <div class="chip-row" data-part="fins">
+          <button class="chip active" data-val="delta">Delta</button>
+          <button class="chip" data-val="swept">Swept</button>
+          <button class="chip" data-val="quad">Quad</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Engine</label>
+        <div class="chip-row" data-part="engine">
+          <button class="chip active" data-val="nova">Nova</button>
+          <button class="chip" data-val="triple">Triple</button>
+          <button class="chip" data-val="plasma">Plasma</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Paint Color</label>
+        <div class="color-row" id="color-row">
+          <button class="color-dot active" data-color="#ff595e" style="background:#ff595e" aria-label="Red"></button>
+          <button class="color-dot" data-color="#1982c4" style="background:#1982c4" aria-label="Blue"></button>
+          <button class="color-dot" data-color="#ffca3a" style="background:#ffca3a" aria-label="Yellow"></button>
+          <button class="color-dot" data-color="#8ac926" style="background:#8ac926" aria-label="Green"></button>
+          <button class="color-dot" data-color="#9b5de5" style="background:#9b5de5" aria-label="Purple"></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Solar System Passport (visible in flight & solar lens) -->
+    <aside id="solar-passport" class="solar-passport hidden">
+      <div class="panel-title">Solar System Passport</div>
+      <div class="passport-sub">Fly near any planet &amp; press <kbd>L</kbd> or <kbd>Enter</kbd> to land!</div>
+      <div id="planet-list" class="planet-list"></div>
+      <button id="btn-land" class="btn btn-land hidden">Land on Planet (L / Enter)</button>
+    </aside>
+
+    <!-- Rover Surface HUD (visible while exploring a planet or Earth World Map in the Land Rover) -->
+    <aside id="rover-panel" class="solar-passport hidden">
+      <div class="panel-title" id="rover-planet-title">Planet Rover Explorer</div>
+      <div class="build-step-banner" id="rover-samples">Samples Collected: 0 / 5</div>
+      <div class="passport-sub" id="rover-tip">
+        Drive around with <kbd>Arrows</kbd> and <kbd>Space</kbd> turbo! Drive back into the glowing blue ring by your rocket to dock and launch!
+      </div>
+      <div id="earth-places-list" class="earth-places-list hidden"></div>
+      <button id="btn-board-rocket" class="btn btn-land">Bring Rover Into Rocket (B)</button>
+    </aside>
+
+    <!-- Planet Educational Discovery Card -->
+    <div id="planet-modal" class="planet-modal hidden" role="dialog" aria-modal="true">
+      <div class="planet-card">
+        <div class="planet-card-header">
+          <span id="modal-planet-swatch" class="modal-swatch"></span>
+          <div>
+            <div class="modal-kicker">PLANET DISCOVERY</div>
+            <h2 id="modal-planet-name">Earth</h2>
+          </div>
+          <button id="btn-speak-fact" class="btn btn-secondary btn-sm" title="Read aloud">Read Aloud</button>
+        </div>
+        <p id="modal-planet-tagline" class="modal-tagline"></p>
+        <div id="modal-planet-facts" class="modal-facts"></div>
+        <div class="modal-atmo-box" id="modal-planet-atmo"></div>
+        <div class="modal-unique-box">
+          <strong>What makes it unique:</strong>
+          <p id="modal-planet-unique"></p>
+        </div>
+        <div class="modal-quiz-box" id="modal-quiz-box"></div>
+        <div class="modal-actions">
+          <button id="btn-deploy-rover-modal" class="btn btn-primary">Explore with Land Rover!</button>
+          <button id="btn-hop-next" class="btn btn-secondary">Launch to Another Planet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Space Station Docking Hangar Modal -->
+    <div id="station-modal" class="planet-modal hidden" role="dialog" aria-modal="true">
+      <div class="planet-card">
+        <div class="planet-card-header">
+          <span class="modal-swatch" style="background: radial-gradient(circle at 30% 30%, #bae6fd, #0284c7);"></span>
+          <div>
+            <div class="modal-kicker">SPACE STATION DOCKING BAY</div>
+            <h2>Orbital Space Station</h2>
+          </div>
+        </div>
+        <p class="modal-tagline">Your rocket is safely parked! Pick a rocket variety for your next mission or customize your build:</p>
+        <div class="station-fleet" id="station-fleet"></div>
+        <div class="modal-actions">
+          <button id="btn-station-launch" class="btn btn-primary">Undock &amp; Launch!</button>
+          <button id="btn-station-custom" class="btn btn-secondary">Stay Parked &amp; Customize</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mission Selection & Real-World Distance Brief Modal -->
+    <div id="mission-modal" class="planet-modal hidden" role="dialog" aria-modal="true">
+      <div class="planet-card">
+        <div class="planet-card-header">
+          <span class="modal-swatch" style="background: radial-gradient(circle at 30% 30%, #ffca3a, #ff595e);"></span>
+          <div>
+            <div class="modal-kicker">MISSION CONTROL</div>
+            <h2>What is your mission?</h2>
+          </div>
+        </div>
+        <p class="modal-tagline">Pick a destination or type a mission (e.g. "Mission Mars") to see the real distance and rocket travel time!</p>
+        <div class="mission-input-row">
+          <input id="mission-text-input" type="text" placeholder="Type e.g. Mission Mars" class="mission-input" />
+          <button id="btn-mission-go" class="btn btn-secondary btn-sm">Set</button>
+        </div>
+        <div class="mission-grid" id="mission-grid"></div>
+        <div class="modal-unique-box" id="mission-brief-box">
+          <strong id="mission-brief-title">Mission Mars</strong>
+          <p id="mission-brief-details">Real distance &amp; travel time loading...</p>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-mission-launch" class="btn btn-primary">Launch Mission!</button>
+          <button id="btn-mission-supersonic" class="btn btn-secondary">Launch at Supersonic Boost!</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Countdown / Status Banner -->
+    <div id="center-banner" class="center-banner hidden"></div>
+
+    <!-- Voice Co-Pilot Drawer -->
+    <aside id="voice-drawer" class="voice-drawer hidden">
+      <div class="voice-header">
+        <strong>🎤 Voice Co-Pilot</strong>
+        <button id="btn-voice-close" class="btn-icon" aria-label="Close">✕</button>
+      </div>
+      <div id="voice-status" class="voice-status">Click mic or tap a command!</div>
+      <div id="voice-reply" class="voice-reply">Say "I want to go to Mars" or "What is there in Mars?"</div>
+      <div class="voice-chips">
+        <button class="voice-chip" data-cmd="I want to go to Mars">Go to Mars</button>
+        <button class="voice-chip" data-cmd="What is there in Mars?">What's in Mars?</button>
+        <button class="voice-chip" data-cmd="Supersonic boost">Supersonic!</button>
+        <button class="voice-chip" data-cmd="Deploy rover">Deploy Rover</button>
+      </div>
+      <div class="mission-input-row">
+        <input id="voice-text-input" type="text" placeholder="Or type what you'd say..." class="mission-input" />
+        <button id="btn-voice-send" class="btn btn-secondary btn-sm">Ask</button>
+      </div>
+    </aside>
+
+    <!-- Corner Solar System / Surface Radar Minimap -->
+    <div id="minimap-wrap" class="minimap-wrap">
+      <div class="minimap-header" id="minimap-title">SOLAR SYSTEM MAP</div>
+      <canvas id="minimap-canvas" width="200" height="200"></canvas>
+    </div>
+
+    <!-- Kid-Friendly Bottom Control Console -->
+    <div class="bottom-console">
+      <div class="console-actions">
+        <button id="btn-mission" class="btn btn-secondary">Pick Mission</button>
+        <button id="btn-rebuild" class="btn btn-secondary">Animate Build</button>
+        <button id="btn-rover" class="btn btn-secondary hidden">Deploy Land Rover</button>
+        <button id="btn-launch" class="btn btn-primary">Launch from Earth!</button>
+      </div>
+      <footer class="hud-bottom" id="hud-bottom">
+        <div class="key-hint"><kbd>Arrows</kbd> Steer</div>
+        <div class="key-hint"><kbd>Space</kbd> Supersonic Boost</div>
+        <div class="key-hint"><kbd>Q</kbd> / <kbd>E</kbd> / <kbd>Shift</kbd> Spin</div>
+        <div class="key-hint"><kbd>L</kbd> Land / Dock</div>
+        <div class="key-hint"><kbd>C</kbd> Lens</div>
+      </footer>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
